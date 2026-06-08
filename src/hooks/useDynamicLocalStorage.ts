@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export function useDynamicLocalStorage<T>(key: string | null, initialValue: T) {
+  const initialValueRef = useRef(initialValue);
+
   const [value, setValue] = useState<T>(() => {
     if (!key) {
       return initialValue;
@@ -14,19 +16,21 @@ export function useDynamicLocalStorage<T>(key: string | null, initialValue: T) {
     }
   });
 
+  // Only re-sync when key changes, not on every render (initialValue may be a new
+  // array/object reference each render, which would cause an infinite update loop).
   useEffect(() => {
     if (!key) {
-      setValue(initialValue);
+      setValue(initialValueRef.current);
       return;
     }
 
     try {
       const item = window.localStorage.getItem(key);
-      setValue(item ? (JSON.parse(item) as T) : initialValue);
+      setValue(item ? (JSON.parse(item) as T) : initialValueRef.current);
     } catch {
-      setValue(initialValue);
+      setValue(initialValueRef.current);
     }
-  }, [key, initialValue]);
+  }, [key]);
 
   useEffect(() => {
     if (!key) {
